@@ -205,3 +205,4 @@ button.danger-solid { background: var(--danger); border-color: var(--danger); }
   #article { padding: 20px; font-size: 18px; }
   #article h1 { font-size: 30px; }
 }
+.share-url { user-select: all; word-break: break-all; font-size: 12px; }

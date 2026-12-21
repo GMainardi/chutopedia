@@ -7,7 +7,7 @@ const els = {
   article: $("article"), form: $("guess-form"), input: $("guess"), btn: $("guess-btn"),
   feedback: $("feedback"), choices: $("choices"), count: $("count"), hits: $("hits"),
   guesses: $("guesses"), giveUp: $("give-up"), newRandom: $("new-random"), dateLabel: $("date-label"),
-  hint: $("hint"), hints: $("hints"), hintsWrap: $("hints-wrap"),
+  share: $("share"), hint: $("hint"), hints: $("hints"), hintsWrap: $("hints-wrap"),
   nav: $("nav"), navWord: $("nav-word"), navPos: $("nav-pos"), navUp: $("nav-up"), navDown: $("nav-down"), navClose: $("nav-close"),
   hideMiss: $("hide-miss"), confirm: $("confirm"), confirmYes: $("confirm-yes"), confirmNo: $("confirm-no"),
 };
@@ -59,12 +59,18 @@ function setLoading(msg, error = false) {
 }
 
 async function start() {
-  mode = location.hash === "#aleatorio" ? "aleatorio" : "diario";
+  const shared = location.hash.match(/^#artigo\/(\d+)$/);
+  mode = shared ? "artigo" : location.hash === "#aleatorio" ? "aleatorio" : "diario";
   document.querySelectorAll(".modes a").forEach((a) => a.classList.toggle("active", a.dataset.mode === mode));
   els.newRandom.hidden = mode !== "aleatorio";
-  els.dateLabel.textContent = mode === "diario" ? todayStr().split("-").reverse().join("/") : "";
+  els.dateLabel.textContent = mode === "diario" ? todayStr().split("-").reverse().join("/") : mode === "artigo" ? "artigo compartilhado" : "";
 
-  if (mode === "diario") {
+  if (mode === "artigo") {
+    // link compartilhado: o artigo vem pelo id da página, sem mostrar o título
+    const id = Number(shared[1]);
+    storeKey = "artigo:" + id;
+    await openArticle(load(storeKey) || { title: id });
+  } else if (mode === "diario") {
     storeKey = "diario:" + todayStr();
     const saved = load(storeKey);
     const base = hash(todayStr());
@@ -88,6 +94,7 @@ function pickRandom() {
 async function openArticle(saved, pick) {
   const my = ++loadToken;
   setEnabled(false);
+  els.share.disabled = true;
   resetPanel();
   setLoading("Buscando artigo…");
   try {
@@ -116,6 +123,7 @@ async function openArticle(saved, pick) {
     }
     render();
     updatePanel();
+    els.share.disabled = !article.pageid;
     setEnabled(!game.over);
     if (!game.over) setFeedback("Chute uma palavra. Dá pra mandar várias separadas por espaço.");
   } catch (e) {
@@ -429,6 +437,15 @@ els.hint.addEventListener("click", () => {
     select(g, 0);
   }
   els.input.focus({ preventScroll: true });
+});
+
+els.share.addEventListener("click", async () => {
+  if (!game || !game.article.pageid) return;
+  const url = location.origin + location.pathname + "#artigo/" + game.article.pageid;
+  let copied = false;
+  try { await navigator.clipboard.writeText(url); copied = true; } catch {}
+  setFeedback(`${copied ? "Link copiado" : "Copie o link"}: <code class="share-url">${esc(url)}</code>`);
+  if (!game.over) els.input.focus({ preventScroll: true });
 });
 
 els.giveUp.addEventListener("click", () => {

@@ -44,6 +44,7 @@ Depois abra http://localhost:8000. Não dá para abrir o `index.html` direto com
 - Tolerância: palavras com até 4 letras não são corrigidas; de 5 a 8 letras aceitam 1 erro; com 9 letras ou mais, 2 erros.
 - Com uma correção possível, corrige direto e mostra `presidnte → presidente` na lista.
 - Com empate entre opções, pergunta qual era. Se só uma das opções está no artigo (normalmente um nome próprio, como `madonma → Madonna`), fica com ela sem perguntar.
+- Letra dobrada não importa para nomes do artigo: `madona` e `maddona` acertam `Madonna`, mesmo `madona` sendo uma palavra que existe. Vale só para palavras que aparecem sempre com maiúscula no artigo, então `caro` continua diferente de `carro`.
 - Digitar de novo um typo já corrigido oferece as outras grafias, ou chutar como foi digitado. `Esc` fecha a escolha sem gastar chute.
 
 **Já aparece revelado**
@@ -55,6 +56,7 @@ Depois abra http://localhost:8000. Não dá para abrir o `index.html` direto com
 **Modos**
 - **Diário**: o mesmo artigo para todo mundo naquele dia.
 - **Aleatório**: um artigo novo a cada partida.
+- **Compartilhar**: o botão 🔗 copia um link `#artigo/<id>` (id da página na Wikipedia, sem o título) para outra pessoa jogar o mesmo artigo. O progresso de cada artigo compartilhado fica salvo à parte.
 - O progresso fica salvo no navegador.
 
 **Dica**

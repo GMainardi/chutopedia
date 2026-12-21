@@ -7,6 +7,8 @@ const TOKEN = /([\p{L}\p{M}\p{N}]+)/u;
 // Exige I, V ou X para não pegar siglas como DC, CD ou MC.
 const ROMAN = /^(?=[MDCLXVI]+$)M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
 const isRoman = (s) => ROMAN.test(s) && /[IVX]/.test(s);
+// letras dobradas viram uma: madona, maddona e madonna ficam iguais
+const squash = (s) => s.replace(/(\p{L})\1+/gu, "$1");
 
 export class Game {
   constructor(article, dict, stop) {
@@ -31,6 +33,17 @@ export class Game {
       t.revealed = t.free;
       this.words.push(t);
     }
+    // nomes próprios: palavras que aparecem sempre com maiúscula
+    const lowerSeen = new Set(this.words.filter((t) => t.text[0] === t.lower[0]).map((t) => t.u));
+    this.names = new Map();
+    for (const t of this.words) if (!t.isNum && !t.free && !lowerSeen.has(t.u)) this.names.set(t.u, t.lower);
+  }
+
+  // Nome do artigo que só difere do chute por letra dobrada (madona → Madonna)
+  _nameLike(u) {
+    const sq = squash(u);
+    for (const [nu, lower] of this.names) if (nu !== u && squash(nu) === sq) return lower;
+    return null;
   }
 
   _tokenize(text, inTitle) {
@@ -104,7 +117,12 @@ export class Game {
 
     const matches = this.matchesFor(keys);
     if (matches.length) return { kind: "hit", input, used: input, keys, matches };
-    if (known) return { kind: "miss", input, used: input, keys };
+    if (known) {
+      // palavra que existe, mas o artigo tem um nome com a mesma grafia fora a letra dobrada
+      const name = this._nameLike(unacc(input));
+      if (name) return this._already(input, name, this.dict.keysFor(name).keys) || { kind: "corrected", input, used: name };
+      return { kind: "miss", input, used: input, keys };
+    }
 
     // não é palavra conhecida e não está no artigo: tenta corrigir o typo
     const u = unacc(input);
@@ -118,7 +136,7 @@ export class Game {
     };
     for (const t of this.words) {
       if (t.isNum) continue;
-      const d = levenshteinCheap(u, t.u, max);
+      const d = t.u !== u && squash(t.u) === squash(u) ? 0.5 : levenshteinCheap(u, t.u, max);
       if (d <= max) t.keys.forEach((k) => consider(t.lower, k, d, true));
     }
     for (const c of this.dict.near(u, max)) {

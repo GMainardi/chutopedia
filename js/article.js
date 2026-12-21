@@ -28,9 +28,10 @@ export function gameTitle(title) {
   return title.replace(/\s*\([^)]*\)\s*$/, "").trim() || title;
 }
 
-export async function fetchArticle(title) {
+// `ref` é o título ou o id da página (número), usado nos links compartilhados
+export async function fetchArticle(ref) {
   const params = new URLSearchParams({
-    action: "parse", page: title, prop: "text|displaytitle", redirects: "1",
+    action: "parse", ...(typeof ref === "number" ? { pageid: String(ref) } : { page: ref }), prop: "text|displaytitle", redirects: "1",
     format: "json", formatversion: "2", origin: "*",
     disableeditsection: "1", disabletoc: "1", disablelimitreport: "1",
   });
@@ -80,6 +81,7 @@ export async function fetchArticle(title) {
   const realTitle = d.parse.title;
   return {
     title: realTitle,
+    pageid: d.parse.pageid,
     url: "https://pt.wikipedia.org/wiki/" + encodeURIComponent(realTitle.replace(/ /g, "_")),
     blocks: out,
     words,
