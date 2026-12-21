@@ -3,6 +3,10 @@ import { unacc, typoTolerance, distance } from "./words.js";
 import { gameTitle } from "./article.js";
 
 const TOKEN = /([\p{L}\p{M}\p{N}]+)/u;
+// algarismos romanos (V, III, XII, XIV...): aparecem revelados como os números.
+// Exige I, V ou X para não pegar siglas como DC, CD ou MC.
+const ROMAN = /^(?=[MDCLXVI]+$)M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
+const isRoman = (s) => ROMAN.test(s) && /[IVX]/.test(s);
 
 export class Game {
   constructor(article, dict, stop) {
@@ -32,7 +36,7 @@ export class Game {
     return text.split(TOKEN).filter((s) => s !== "").map((s, i) => {
       if (!TOKEN.test(s)) return { w: false, text: s };
       const lower = s.toLowerCase();
-      const isNum = /\p{N}/u.test(s);
+      const isNum = /\p{N}/u.test(s) || isRoman(s);
       const { keys, known } = isNum ? { keys: [lower], known: true } : this.dict.keysFor(lower, true);
       return { w: true, text: s, lower, u: unacc(lower), isNum, keys, known, inTitle, revealed: false, id: 0 };
     });
@@ -54,7 +58,28 @@ export class Game {
   }
 
   get guessCount() {
-    return this.guesses.length;
+    return this.guesses.filter((g) => !g.hint).length;
+  }
+
+  get hintCount() {
+    return this.guesses.filter((g) => g.hint).length;
+  }
+
+  // Dica: a palavra escondida que mais aparece no texto, fora as do título.
+  hint() {
+    const groups = new Map(); // key -> {count, forms: Map(lower -> n)}
+    for (const t of this.words) {
+      if (t.revealed || t.isNum || t.inTitle || t.keys.some((k) => this.titleKeys.has(k))) continue;
+      const k = t.keys[0];
+      const g = groups.get(k) || { count: 0, forms: new Map() };
+      g.count++;
+      g.forms.set(t.lower, (g.forms.get(t.lower) || 0) + 1);
+      groups.set(k, g);
+    }
+    if (!groups.size) return null;
+    const best = [...groups.values()].reduce((a, b) => (b.count > a.count ? b : a));
+    const word = [...best.forms].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+    return this.apply(word, word, true);
   }
 
   matchesFor(keys) {
@@ -115,12 +140,12 @@ export class Game {
   }
 
   // Aplica um chute já resolvido (palavra final `used`).
-  apply(input, used) {
+  apply(input, used, hint = false) {
     const { keys } = this.dict.keysFor(used);
     const matches = this.matchesFor(keys);
     const newly = matches.filter((t) => !t.revealed);
     matches.forEach((t) => (t.revealed = true));
-    const g = { input, used, keys, count: matches.length, newly: newly.length, corrected: input !== used };
+    const g = { input, used, keys, count: matches.length, newly: newly.length, corrected: input !== used, hint };
     this.guesses.push(g);
     return g;
   }
@@ -130,11 +155,11 @@ export class Game {
   }
 
   serialize() {
-    return { guesses: this.guesses.map((g) => [g.input, g.used]), gaveUp: this.gaveUp };
+    return { guesses: this.guesses.map((g) => (g.hint ? [g.input, g.used, 1] : [g.input, g.used])), gaveUp: this.gaveUp };
   }
 
   restore(state) {
-    for (const [input, used] of state.guesses || []) this.apply(input, used);
+    for (const [input, used, hint] of state.guesses || []) this.apply(input, used, !!hint);
     this.gaveUp = !!state.gaveUp;
   }
 }

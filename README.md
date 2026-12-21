@@ -41,7 +41,7 @@ Depois abra http://localhost:8000. Não dá para abrir o `index.html` direto com
 - Com empate entre opções, pergunta qual era.
 
 **Já aparece revelado**
-- Artigos, preposições, conjunções, pronomes, advérbios comuns e todos os números.
+- Artigos, preposições, conjunções, pronomes, advérbios comuns e todos os números, inclusive romanos (XIV, III).
 - Os verbos ser, estar, ter, haver, ir, poder, dever, tornar e ficar, em qualquer conjugação.
 - Palavras genéricas (ano, parte, grande, novo, primeiro, números por extenso, meses…) também aparecem, **a menos que estejam no título**. Nesse caso ficam escondidas no texto todo.
 - Todas as listas estão em `tools/stopwords.txt`.
@@ -51,9 +51,15 @@ Depois abra http://localhost:8000. Não dá para abrir o `index.html` direto com
 - **Aleatório**: um artigo novo a cada partida.
 - O progresso fica salvo no navegador.
 
+**Dica**
+- O botão 💡 Dica revela a palavra escondida que mais aparece no texto, sem contar as do título.
+- As dicas são contadas separadas dos chutes.
+
 **Dicas de uso**
 - Dá para mandar várias palavras de uma vez, separadas por espaço.
-- Clicar num chute da lista pula entre as ocorrências no texto.
+- Ao acertar, a página vai até a primeira ocorrência.
+- Clicar num chute certo destaca todas as ocorrências. Para ir de uma a outra, use ▲ ▼ ou as setas do teclado; Esc fecha.
+- "Esconder erros" deixa só os acertos na lista.
 - Passar o mouse num bloco escondido mostra quantas letras ele tem.
 
 ## Regenerar os dados

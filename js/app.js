@@ -7,13 +7,17 @@ const els = {
   article: $("article"), form: $("guess-form"), input: $("guess"), btn: $("guess-btn"),
   feedback: $("feedback"), choices: $("choices"), count: $("count"), hits: $("hits"),
   guesses: $("guesses"), giveUp: $("give-up"), newRandom: $("new-random"), dateLabel: $("date-label"),
+  hint: $("hint"), hints: $("hints"), hintsWrap: $("hints-wrap"),
+  nav: $("nav"), navWord: $("nav-word"), navPos: $("nav-pos"), navUp: $("nav-up"), navDown: $("nav-down"), navClose: $("nav-close"),
+  hideMiss: $("hide-miss"), confirm: $("confirm"), confirmYes: $("confirm-yes"), confirmNo: $("confirm-no"),
 };
 
 const MIN_WORDS = 300;
 const STORE = "chutepedia:";
 
 let dict, stop, articles, game, mode, storeKey;
-let selected = null; // {keys, idx}
+let selected = null; // {guess, idx, matches}
+let lastHit = null;   // último chute que revelou algo, para pular até ele
 let loadToken = 0;
 
 // ---------- utilidades ----------
@@ -32,7 +36,7 @@ const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">"
 
 function setFeedback(html) { els.feedback.innerHTML = html; }
 function setEnabled(on) {
-  els.input.disabled = els.btn.disabled = els.giveUp.disabled = !on;
+  els.input.disabled = els.btn.disabled = els.giveUp.disabled = els.hint.disabled = !on;
   if (on) els.input.focus({ preventScroll: true });
 }
 
@@ -44,6 +48,8 @@ async function init() {
     fetch("data/stopwords.json").then((r) => r.json()).then((s) => ({ gramaticais: new Set(s.gramaticais), genericas: new Set(s.genericas) })),
     fetch("data/articles.json").then((r) => r.json()),
   ]);
+  els.hideMiss.checked = !!load("esconderErros", false);
+  els.guesses.classList.toggle("hide-miss", els.hideMiss.checked);
   window.addEventListener("hashchange", start);
   start();
 }
@@ -198,14 +204,20 @@ function finish(fresh) {
   const link = `<a href="${esc(game.article.url)}" target="_blank" rel="noopener">abrir na Wikipedia</a>`;
   if (game.won) {
     b.className = "banner";
-    b.innerHTML = `🎉 Acertaram <b>${esc(game.article.title)}</b> em <b>${game.guessCount}</b> chutes. ${link}`;
+    b.innerHTML = `🎉 Acertaram <b>${esc(game.article.title)}</b> em <b>${game.guessCount}</b> chutes${hintsText()}. ${link}`;
   } else {
     b.className = "banner lost";
-    b.innerHTML = `Era <b>${esc(game.article.title)}</b>. ${game.guessCount} chutes até desistir. ${link}`;
+    b.innerHTML = `Era <b>${esc(game.article.title)}</b>. ${game.guessCount} chutes${hintsText()} até desistir. ${link}`;
   }
+  deselect();
   setEnabled(false);
   if (mode === "aleatorio") els.newRandom.focus({ preventScroll: true });
   if (fresh) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function hintsText() {
+  const h = game.hintCount;
+  return h ? ` e ${h} ${h === 1 ? "dica" : "dicas"}` : "";
 }
 
 function resetPanel() {
@@ -214,19 +226,29 @@ function resetPanel() {
   els.input.value = "";
   setFeedback("");
   selected = null;
+  els.nav.hidden = true;
   els.count.textContent = els.hits.textContent = "0";
+  els.hintsWrap.hidden = true;
 }
 
 function updatePanel() {
   els.count.textContent = game.guessCount;
-  els.hits.textContent = game.guesses.filter((g) => g.count > 0).length;
+  els.hits.textContent = game.guesses.filter((g) => g.count > 0 && !g.hint).length;
+  els.hints.textContent = game.hintCount;
+  els.hintsWrap.hidden = !game.hintCount;
+  const plural = (id, n, one, many) => ($(id).textContent = n === 1 ? one : many);
+  plural("count-l", game.guessCount, "chute", "chutes");
+  plural("hits-l", Number(els.hits.textContent), "acerto", "acertos");
+  plural("hints-l", game.hintCount, "dica", "dicas");
   els.guesses.innerHTML = "";
   game.guesses.forEach((g, i) => {
     const li = document.createElement("li");
-    if (!g.count) li.classList.add("zero");
+    li.classList.add(g.count ? "hit" : "zero");
     if (selected && selected.guess === g) li.classList.add("sel");
-    li.innerHTML = `<span class="n">${i + 1}</span><span class="word">${g.corrected ? `<span class="from">${esc(g.input)}</span>` : ""}${esc(g.used)}</span><span class="c">${g.count}</span>`;
-    if (g.count) li.addEventListener("click", () => cycle(g));
+    const from = g.corrected ? `<span class="from">${esc(g.input)}</span>` : "";
+    const tag = g.hint ? `<span class="tag" title="dica">💡</span>` : "";
+    li.innerHTML = `<span class="n">${i + 1}</span><span class="word">${from}${esc(g.used)}${tag}</span><span class="c">${g.count}</span>`;
+    if (g.count) li.addEventListener("click", () => (selected && selected.guess === g ? move(1) : select(g)));
     els.guesses.prepend(li);
   });
 }
@@ -236,21 +258,39 @@ function clearHighlight() {
   document.querySelectorAll(".w.hl, .w.cur").forEach((e) => e.classList.remove("hl", "cur"));
 }
 
-function cycle(g) {
+// Destaca todas as ocorrências de um chute e mostra o navegador ▲▼.
+function select(g, idx = 0) {
   const matches = game.matchesFor(g.keys);
   if (!matches.length) return;
-  if (!selected || selected.guess !== g) {
-    clearHighlight();
-    matches.forEach((t) => t.el.classList.add("hl"));
-    selected = { guess: g, idx: -1 };
-  }
+  clearHighlight();
+  matches.forEach((t) => t.el.classList.add("hl"));
+  selected = { guess: g, idx, matches };
+  els.navWord.textContent = g.used;
+  els.nav.hidden = false;
+  show(idx);
+  updatePanel();
+}
+
+function show(idx) {
+  const n = selected.matches.length;
+  selected.idx = ((idx % n) + n) % n;
   document.querySelectorAll(".w.cur").forEach((e) => e.classList.remove("cur"));
-  selected.idx = (selected.idx + 1) % matches.length;
-  const t = matches[selected.idx];
+  const t = selected.matches[selected.idx];
   t.el.classList.add("cur");
   t.el.scrollIntoView({ block: "center", behavior: "smooth" });
-  updatePanel();
+  els.navPos.textContent = `${selected.idx + 1} de ${n}`;
+}
+
+function move(d) {
+  if (selected) show(selected.idx + d);
   els.input.focus({ preventScroll: true });
+}
+
+function deselect() {
+  clearHighlight();
+  selected = null;
+  els.nav.hidden = true;
+  if (game) updatePanel();
 }
 
 function flash(tokens) {
@@ -261,23 +301,28 @@ function flash(tokens) {
 }
 
 // ---------- chutes ----------
-function applyGuess(input, used) {
+// Revela o resultado de um chute (ou dica) na tela.
+function commit(fn) {
   const before = new Set(game.words.filter((t) => t.revealed));
-  const g = game.apply(input, used);
+  const g = fn();
+  if (!g) return null;
   const newly = game.words.filter((t) => t.revealed && !before.has(t));
   newly.forEach(paintWord);
   flash(newly);
-  clearHighlight();
-  selected = null;
+  if (newly.length) lastHit = g;
   persist();
   updatePanel();
   return g;
 }
 
+function applyGuess(input, used) {
+  return commit(() => game.apply(input, used));
+}
+
 function describe(g) {
   const fix = g.corrected ? `<b>${esc(g.input)}</b> → ` : "";
-  if (!g.count) return `${fix}<b>${esc(g.used)}</b>: não aparece no artigo.`;
-  return `${fix}<b>${esc(g.used)}</b>: ${g.count} ${g.count === 1 ? "ocorrência" : "ocorrências"}.`;
+  if (!g.count) return `<span class="bad">✗ ${fix}<b>${esc(g.used)}</b>: não aparece no artigo.</span>`;
+  return `<span class="ok">✓ ${fix}<b>${esc(g.used)}</b>: ${g.count} ${g.count === 1 ? "ocorrência" : "ocorrências"}.</span>`;
 }
 
 function handleWord(raw) {
@@ -285,7 +330,7 @@ function handleWord(raw) {
   switch (r.kind) {
     case "empty": return "";
     case "free": return `<b>${esc(r.input)}</b> já aparece revelada.`;
-    case "repeat": cycle(r.guess); return `<b>${esc(r.input)}</b>: já chutaram (${esc(r.guess.used)}).`;
+    case "repeat": select(r.guess); return `<b>${esc(r.input)}</b>: já chutaram (${esc(r.guess.used)}).`;
     case "hit": case "miss": return describe(applyGuess(r.input, r.used));
     case "corrected": return describe(applyGuess(r.input, r.used));
     case "ambiguous": return r;
@@ -320,6 +365,7 @@ function afterGuess() {
 }
 
 function processParts(parts, msgs = []) {
+  if (!msgs.length) lastHit = null;
   while (parts.length && !game.won) {
     const p = parts.shift();
     const m = handleWord(p);
@@ -331,6 +377,7 @@ function processParts(parts, msgs = []) {
     if (m) msgs.push(m);
   }
   if (msgs.length) setFeedback(msgs.slice(-4).join("<br>"));
+  if (lastHit && !game.won) select(lastHit, 0); // pula para a 1ª ocorrência
   afterGuess();
 }
 
@@ -343,12 +390,47 @@ els.form.addEventListener("submit", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { clearHighlight(); selected = null; if (game) updatePanel(); }
+  if (els.confirm.open) return;
+  if (e.key === "Escape") deselect();
+  if (selected && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+    e.preventDefault();
+    move(e.key === "ArrowDown" ? 1 : -1);
+  }
+});
+
+els.navUp.addEventListener("click", () => move(-1));
+els.navDown.addEventListener("click", () => move(1));
+els.navClose.addEventListener("click", () => { deselect(); els.input.focus({ preventScroll: true }); });
+
+els.hideMiss.addEventListener("change", () => {
+  save("esconderErros", els.hideMiss.checked);
+  els.guesses.classList.toggle("hide-miss", els.hideMiss.checked);
+  els.input.focus({ preventScroll: true });
+});
+
+els.hint.addEventListener("click", () => {
+  if (!game || game.over) return;
+  const g = commit(() => game.hint());
+  if (!g) {
+    setFeedback("Sem dica: todas as palavras fora do título já apareceram.");
+  } else {
+    setFeedback(`<span class="ok">💡 Dica: <b>${esc(g.used)}</b>, ${g.count} ${g.count === 1 ? "ocorrência" : "ocorrências"}.</span>`);
+    select(g, 0);
+  }
+  els.input.focus({ preventScroll: true });
 });
 
 els.giveUp.addEventListener("click", () => {
   if (!game || game.over) return;
-  if (!confirm("Desistir e revelar o artigo inteiro?")) return;
+  els.confirm.showModal();
+  els.confirmNo.focus();
+});
+els.confirmNo.addEventListener("click", () => {
+  els.confirm.close();
+  els.input.focus({ preventScroll: true });
+});
+els.confirmYes.addEventListener("click", () => {
+  els.confirm.close();
   game.giveUp();
   persist();
   finish(true);

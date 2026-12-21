@@ -30,14 +30,36 @@
       <div id="feedback" class="feedback" role="status"></div>
       <div id="choices" class="choices" hidden></div>
       <div class="stats">
-        <span><b id="count">0</b> chutes</span>
-        <span><b id="hits">0</b> acertos</span>
+        <span><b id="count">0</b> <span id="count-l">chutes</span></span>
+        <span class="ok-t"><b id="hits">0</b> <span id="hits-l">acertos</span></span>
+        <span id="hints-wrap" hidden><b id="hints">0</b> <span id="hints-l">dicas</span></span>
         <span id="date-label"></span>
+      </div>
+      <div class="actions">
+        <button id="hint" class="ghost small" disabled title="Revela a palavra escondida que mais aparece no texto (fora as do título)">💡 Dica</button>
         <button id="give-up" class="ghost danger small" disabled>Desistir</button>
+      </div>
+      <div id="nav" class="nav" hidden>
+        <span class="nav-word"><b id="nav-word"></b> <span id="nav-pos"></span></span>
+        <button id="nav-up" class="small" title="Ocorrência anterior (↑)">▲</button>
+        <button id="nav-down" class="small" title="Próxima ocorrência (↓)">▼</button>
+        <button id="nav-close" class="ghost small" title="Fechar (Esc)">✕</button>
+      </div>
+      <div class="list-head">
+        <span>Chutes</span>
+        <label><input type="checkbox" id="hide-miss"> esconder erros</label>
       </div>
       <ol id="guesses" class="guesses" reversed></ol>
     </aside>
   </div>
+
+  <dialog id="confirm">
+    <p>Desistir e revelar o artigo inteiro?</p>
+    <div class="dialog-actions">
+      <button id="confirm-no" class="ghost">Continuar jogando</button>
+      <button id="confirm-yes" class="danger-solid">Desistir</button>
+    </div>
+  </dialog>
 
   <script type="module" src="js/app.js"></script>
 </body>
