@@ -1,0 +1,150 @@
+// Regras do jogo: tokenização, palavras reveladas, chutes, correção de typos, vitória.
+import { unacc, typoTolerance, distance } from "./words.js";
+import { gameTitle } from "./article.js";
+
+const TOKEN = /([\p{L}\p{M}\p{N}]+)/u;
+
+export class Game {
+  constructor(article, dict, stop) {
+    this.article = article;
+    this.dict = dict;
+    this.gram = stop.gramaticais;
+    this.gen = stop.genericas;
+    this.words = [];      // todos os tokens de palavra
+    this.guesses = [];    // {input, used, keys, count}
+    this.gaveUp = false;
+
+    const title = gameTitle(article.title);
+    this.titleTokens = this._tokenize(title, true);
+    // chaves do título: genéricas que aparecem nele ficam escondidas no texto todo
+    this.titleKeys = new Set();
+    for (const t of this.titleTokens) if (t.w && !t.isNum && !this.gram.has(t.lower)) t.keys.forEach((k) => this.titleKeys.add(k));
+
+    this.blocks = article.blocks.map((b) => ({ ...b, tokens: this._tokenize(b.text, false) }));
+    for (const t of [...this.titleTokens, ...this.blocks.flatMap((b) => b.tokens)]) {
+      if (!t.w) continue;
+      t.revealed = this._isFree(t);
+      this.words.push(t);
+    }
+  }
+
+  _tokenize(text, inTitle) {
+    return text.split(TOKEN).filter((s) => s !== "").map((s, i) => {
+      if (!TOKEN.test(s)) return { w: false, text: s };
+      const lower = s.toLowerCase();
+      const isNum = /\p{N}/u.test(s);
+      const { keys, known } = isNum ? { keys: [lower], known: true } : this.dict.keysFor(lower, true);
+      return { w: true, text: s, lower, u: unacc(lower), isNum, keys, known, inTitle, revealed: false, id: 0 };
+    });
+  }
+
+  _isFree(t) {
+    if (t.isNum) return true;
+    if (this.gram.has(t.lower)) return true;
+    if (this.gen.has(t.lower) && !t.keys.some((k) => this.titleKeys.has(k))) return true;
+    return false;
+  }
+
+  get won() {
+    return this.titleTokens.every((t) => !t.w || t.revealed);
+  }
+
+  get over() {
+    return this.won || this.gaveUp;
+  }
+
+  get guessCount() {
+    return this.guesses.length;
+  }
+
+  matchesFor(keys) {
+    const ks = new Set(keys);
+    return this.words.filter((t) => !t.isNum && t.keys.some((k) => ks.has(k)));
+  }
+
+  // Analisa um chute sem aplicá-lo.
+  // Retorna {kind: 'empty'|'free'|'repeat'|'hit'|'miss'|'corrected'|'ambiguous', ...}
+  analyze(raw) {
+    const input = raw.trim().toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+    if (!input || !TOKEN.test(input) || /\s/.test(input)) return { kind: "empty", input };
+    if (/\p{N}/u.test(input)) return { kind: "free", input };
+
+    const { keys, known } = this.dict.keysFor(input);
+    const free = this.gram.has(input) || (this.gen.has(input) && !keys.some((k) => this.titleKeys.has(k)));
+    if (free) return { kind: "free", input };
+
+    const prev = this.guesses.find((g) => g.used === input || g.input === input || sameSet(g.keys, keys));
+    if (prev) return { kind: "repeat", input, guess: prev };
+
+    const matches = this.matchesFor(keys);
+    if (matches.length) return { kind: "hit", input, used: input, keys, matches };
+    if (known) return { kind: "miss", input, used: input, keys };
+
+    // não é palavra conhecida e não está no artigo: tenta corrigir o typo
+    const u = unacc(input);
+    const max = typoTolerance(u.length);
+    if (max === 0) return { kind: "miss", input, used: input, keys };
+
+    const byKey = new Map(); // key -> {word, d, inArticle}
+    const consider = (word, key, d, inArticle) => {
+      const cur = byKey.get(key);
+      if (!cur || d < cur.d || (d === cur.d && inArticle && !cur.inArticle)) byKey.set(key, { word, key, d, inArticle });
+    };
+    for (const t of this.words) {
+      if (t.isNum) continue;
+      const d = levenshteinCheap(u, t.u, max);
+      if (d <= max) t.keys.forEach((k) => consider(t.lower, k, d, true));
+    }
+    for (const c of this.dict.near(u, max)) {
+      const { form, key } = this.dict.lineAt(c.i);
+      consider(form, key, c.d, false);
+    }
+    if (!byKey.size) return { kind: "miss", input, used: input, keys };
+    const best = Math.min(...[...byKey.values()].map((c) => c.d));
+    const top = [...byKey.values()].filter((c) => c.d === best);
+    // mesma grafia sem acento (história/historia) conta como uma opção só
+    const spellings = new Map();
+    for (const c of top) {
+      const sp = unacc(c.word);
+      if (!spellings.has(sp)) spellings.set(sp, []);
+      spellings.get(sp).push(c.word);
+    }
+    const opts = [...spellings].map(([sp, words]) => (new Set(words).size === 1 ? words[0] : sp));
+    if (opts.length === 1) return { kind: "corrected", input, used: opts[0] };
+    return { kind: "ambiguous", input, options: opts.slice(0, 4) };
+  }
+
+  // Aplica um chute já resolvido (palavra final `used`).
+  apply(input, used) {
+    const { keys } = this.dict.keysFor(used);
+    const matches = this.matchesFor(keys);
+    const newly = matches.filter((t) => !t.revealed);
+    matches.forEach((t) => (t.revealed = true));
+    const g = { input, used, keys, count: matches.length, newly: newly.length, corrected: input !== used };
+    this.guesses.push(g);
+    return g;
+  }
+
+  giveUp() {
+    this.gaveUp = true;
+  }
+
+  serialize() {
+    return { guesses: this.guesses.map((g) => [g.input, g.used]), gaveUp: this.gaveUp };
+  }
+
+  restore(state) {
+    for (const [input, used] of state.guesses || []) this.apply(input, used);
+    this.gaveUp = !!state.gaveUp;
+  }
+}
+
+function sameSet(a, b) {
+  return a.length === b.length && a.every((x) => b.includes(x));
+}
+
+function levenshteinCheap(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  if (a === b) return 0;
+  return distance(a, b, max);
+}

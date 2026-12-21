@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chutepédia</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%231f2328'/><rect x='18' y='30' width='40' height='12' rx='3' fill='%23fff'/><rect x='18' y='52' width='64' height='12' rx='3' fill='%23fff'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">Chutepédia</div>
+    <nav class="modes">
+      <a href="#diario" data-mode="diario">Diário</a>
+      <a href="#aleatorio" data-mode="aleatorio">Aleatório</a>
+    </nav>
+    <button id="new-random" class="ghost" hidden>Novo artigo</button>
+  </header>
+
+  <div class="layout">
+    <main id="article" aria-live="polite">
+      <p class="loading" id="loading">Carregando…</p>
+    </main>
+
+    <aside class="panel">
+      <form id="guess-form" autocomplete="off">
+        <input id="guess" type="text" placeholder="Chute uma palavra" spellcheck="false" autocapitalize="off" disabled>
+        <button type="submit" id="guess-btn" disabled>Chutar</button>
+      </form>
+      <div id="feedback" class="feedback" role="status"></div>
+      <div id="choices" class="choices" hidden></div>
+      <div class="stats">
+        <span><b id="count">0</b> chutes</span>
+        <span><b id="hits">0</b> acertos</span>
+        <span id="date-label"></span>
+      </div>
+      <ol id="guesses" class="guesses" reversed></ol>
+      <div class="panel-actions">
+        <button id="give-up" class="ghost danger" disabled>Desistir</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

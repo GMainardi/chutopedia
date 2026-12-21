@@ -1,0 +1,63 @@
+# Palavras reveladas desde o início.
+# [gramaticais]  aparecem sempre, inclusive no título. Formas exatas.
+# [auxiliares]   verbos (lema); todas as conjugações viram gramaticais.
+#                Formas que também são outra palavra (estado, era, tornado...) viram genéricas.
+# [auxiliares_excecoes] formas dos auxiliares que são também outra palavra -> genéricas.
+# [genericas]    lemas; todas as flexões aparecem, MENOS se estiverem no título do artigo.
+
+[gramaticais]
+# artigos
+o a os as um uma uns umas
+# preposições e contrações
+ante após até com contra de desde em entre para per perante por sem sob sobre trás
+ao aos à às do da dos das dum duma duns dumas no na nos nas num numa nuns numas
+pelo pela pelos pelas dele dela deles delas nele nela neles nelas
+deste desta destes destas desse dessa desses dessas daquele daquela daqueles daquelas
+disto disso daquilo neste nesta nestes nestas nesse nessa nesses nessas
+naquele naquela naqueles naquelas nisto nisso naquilo àquele àquela àqueles àquelas àquilo
+pra pro dali daí daqui aonde donde
+# conjunções
+e ou mas porém contudo todavia entretanto no entanto que se porque pois porquanto como
+quando enquanto embora conforme logo portanto nem quer ora senão apesar caso
+# pronomes
+eu tu ele ela nós vós eles elas me te nos vos lhe lhes lo la los las mim ti si
+comigo contigo consigo conosco convosco você vocês
+meu minha meus minhas teu tua teus tuas seu sua seus suas nosso nossa nossos nossas vosso vossa vossos vossas
+este esta estes estas esse essa esses essas aquele aquela aqueles aquelas isto isso aquilo
+qual quais quem cujo cuja cujos cujas onde quanto quanta quantos quantas
+algum alguma alguns algumas nenhum nenhuma nenhuns nenhumas tudo nada algo alguém ninguém outrem
+tal tais cada outro outra outros outras ambos ambas vários várias todo toda todos todas
+mesmo mesma mesmos mesmas próprio própria próprios próprias certo certa certos certas qualquer quaisquer
+# advérbios comuns
+não sim também muito muita muitos muitas pouco pouca poucos poucas mais menos bem mal já ainda
+sempre nunca jamais apenas só somente aqui ali lá cá aí agora hoje ontem amanhã então depois antes
+cedo tarde talvez quase bastante demais tão tanto tanta tantos tantas assim aliás inclusive
+principalmente especialmente geralmente frequentemente normalmente atualmente posteriormente
+anteriormente finalmente novamente realmente simplesmente completamente totalmente parcialmente
+relativamente diretamente aproximadamente respectivamente originalmente inicialmente oficialmente
+recentemente rapidamente lentamente particularmente igualmente sobretudo
+além através acima abaixo adiante atrás dentro fora perto longe junto juntamente durante mediante
+exceto salvo cerca devido sequer outrora enfim inclusive tampouco porventura dessa
+# outros
+etc sr sra dr dra
+
+[auxiliares]
+ser estar ter haver ir poder dever tornar ficar
+
+[auxiliares_excecoes]
+# conjugações que também são outra palavra: viram genéricas (somem se estiverem no título)
+estado estados estada estadas era eras sede termo termos torno tornado tornados vão ida idas temo i
+
+[genericas]
+ano vez parte forma tipo modo maneira lado caso fim início meio número período século dia mês
+data tempo lugar local nome conjunto exemplo base ponto questão situação relação total cerca
+grande novo primeiro segundo terceiro quarto quinto sexto sétimo oitavo nono décimo último
+principal maior menor melhor pior antigo atual diverso diferente importante geral alto baixo longo
+próximo seguinte pequeno mesmo vário outro certo bom mau possível
+# números por extenso, meses e dias (os dígitos já aparecem; estes seguem a mesma ideia)
+dois duas três quatro cinco seis sete oito nove dez onze doze treze catorze quatorze quinze
+dezesseis dezasseis dezessete dezassete dezoito dezenove dezanove vinte trinta quarenta cinquenta
+sessenta setenta oitenta noventa cem cento duzentos trezentos quatrocentos quinhentos seiscentos
+setecentos oitocentos novecentos mil milhão bilhão trilhão dezena centena dúzia metade dobro
+janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro
+domingo terça sábado feira
