@@ -330,7 +330,11 @@ function handleWord(raw) {
   switch (r.kind) {
     case "empty": return "";
     case "free": return `<b>${esc(r.input)}</b> já aparece revelada.`;
-    case "repeat": select(r.guess); return `<b>${esc(r.input)}</b>: já chutaram (${esc(r.guess.used)}).`;
+    case "repeat":
+      select(r.guess);
+      return r.guess.used === r.input || r.guess.input === r.input
+        ? `<b>${esc(r.input)}</b>: já chutaram.`
+        : `<b>${esc(r.input)}</b>: já revelada pelo chute <b>${esc(r.guess.used)}</b>.`;
     case "hit": case "miss": return describe(applyGuess(r.input, r.used));
     case "corrected": return describe(applyGuess(r.input, r.used));
     case "ambiguous": return r;

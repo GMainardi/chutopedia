@@ -1,7 +1,11 @@
 """Gera data/dict.txt e data/stopwords.json.
 
-Uso: python3 tools/build_dict.py lemmatization-pt.txt
-(lemmatization-pt.txt: https://github.com/michmech/lemmatization-lists, licença ODbL)
+Uso: python3 tools/build_dict.py lemmatization-pt.txt [formas_br.tsv frequencias.txt]
+- lemmatization-pt.txt: https://github.com/michmech/lemmatization-lists (ODbL), português europeu
+- formas_br.tsv: saída de tools/expand_hunspell.py (dicionário pt_BR do LibreOffice)
+- frequencias.txt: https://github.com/hermitdave/FrequencyWords pt_br_full.txt (CC BY-SA 4.0)
+As palavras brasileiras que faltam na lista europeia entram se estiverem no pt_BR do
+LibreOffice e aparecerem pelo menos MIN_FREQ vezes nas legendas (evita palavras raríssimas).
 
 dict.txt: uma linha por forma, ordenada pela forma sem acento:
     sem_acento[\tforma_com_acento[\tchave]]
@@ -33,27 +37,35 @@ def load_lemmas(path):
         cands[lemma].add(lemma)
     return cands, nforms
 
+MIN_FREQ = 3
+
 def choose(form, c, nforms):
+    """Lema(s) de uma forma. Várias quando a forma é de mais de um verbo (vi: ver/vir)."""
     if len(c) == 1:
-        return next(iter(c))
+        return [next(iter(c))]
+    return _choose(form, c, nforms)
+
+def _choose(form, c, nforms):
     is_verb = lambda l: nforms.get(l, 0) > 25
     # prefere substantivo/adjetivo a verbo (parte -> parte, não partir), a menos que a própria forma seja um verbo
     if not is_verb(form):
         nv = {l for l in c if not is_verb(l)}
         if nv: c = nv
     if len(c) == 1:
-        return next(iter(c))
+        return [next(iter(c))]
+    if form not in c and all(is_verb(l) for l in c):
+        return sorted(c)
     # feminino -> masculino (nova -> novo, americanas -> americano)
     base = form[:-1] if form.endswith("s") else form
     if base.endswith("a"):
         masc = base[:-1] + "o"
-        if masc in c: return masc
-    if form in c: return form
+        if masc in c: return [masc]
+    if form in c: return [form]
     def lcp(a, b):
         n = 0
         while n < min(len(a), len(b)) and a[n] == b[n]: n += 1
         return n
-    return sorted(c, key=lambda l: (-lcp(form, l), len(l), l))[0]
+    return [sorted(c, key=lambda l: (-lcp(form, l), len(l), l))[0]]
 
 def gent_forms(g):
     f = [g]
@@ -68,7 +80,8 @@ def gent_forms(g):
 
 def main():
     cands, nforms = load_lemmas(sys.argv[1])
-    key = {form: unacc(choose(form, c, nforms)) for form, c in cands.items()}
+    # chave: lema(s) sem acento, separados por vírgula
+    key = {form: ",".join(sorted({unacc(l) for l in choose(form, c, nforms)})) for form, c in cands.items()}
 
     # grafia brasileira: a lista é do português europeu pré-acordo (projecto, direcção,
     # óptimo). Gera a forma sem a consoante muda, com o mesmo lema, se ela ainda não existir.
@@ -76,6 +89,20 @@ def main():
         br = re.sub(r"c(?=[çt])|p(?=[çt])", "", form)
         if br != form and br not in key and len(br) > 3:
             key[br] = key[form]
+
+    # palavras brasileiras que faltam (renomada, junina, futebolista...)
+    if len(sys.argv) > 3:
+        freq = {}
+        for line in open(sys.argv[3], encoding="utf-8"):
+            w, _, n = line.rstrip("\n").rpartition(" ")
+            if n.isdigit() and int(n) >= MIN_FREQ: freq[w] = int(n)
+        added = 0
+        for line in open(sys.argv[2], encoding="utf-8"):
+            form, root = line.rstrip("\n").split("\t")
+            if "-" in form or form in key or form not in freq or not WORD.match(form): continue
+            key[form] = key.get(root) or unacc(root)
+            added += 1
+        print(f"{added} formas brasileiras acrescentadas")
 
     # gentílicos: lugar e gentílico (todas as flexões) ganham a mesma chave
     for line in open(ROOT / "tools/gentilicos.tsv", encoding="utf-8"):
@@ -104,7 +131,7 @@ def main():
         if form in aux_exc: continue
         if any(unacc(l) in aux for l in c):
             gram.add(form)
-        if key.get(form) in gen_keys:
+        if any(k in gen_keys for k in key.get(form, "").split(",")):
             gen.add(form)
     gen |= {w for w in words["genericas"]}
     gen -= gram

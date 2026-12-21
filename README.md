@@ -32,7 +32,9 @@ Depois abra http://localhost:8000. Não dá para abrir o `index.html` direto com
 - O dicionário não junta palavras diferentes de mesma raiz: `parte` não revela `partido`, e `casa` não revela `casamento`.
 - **Gentílicos**: lugar e gentílico são a mesma palavra (`Grécia` = `grego`, `França` = `francesa`, `Roma` = `romanos`). A lista está em `tools/gentilicos.tsv`.
 - Palavras fora do dicionário, como nomes próprios e termos técnicos, só têm o plural reduzido.
-- O dicionário é de português europeu; a grafia brasileira (projeto, direção, elétrico) é gerada a partir dele.
+- O dicionário base é de português europeu. A grafia brasileira (projeto, direção, elétrico) é gerada a partir dele, e as palavras brasileiras que faltavam (renomada, junina, futebolista) vêm do corretor do LibreOffice, filtradas por frequência de uso.
+- Formas de mais de um verbo valem para os dois: `vi` é `ver` e `vir`.
+- Chute que não revela nada novo não conta: repetido, já revelado por outro chute (`pai` depois de `pais`, `rádio` depois de `radio`) ou palavra que já aparecia (`tres`).
 
 **Typos**
 - Só corrige quando o chute **não é uma palavra que existe**. `caso` nunca vira `casa`.
@@ -67,7 +69,11 @@ Depois abra http://localhost:8000. Não dá para abrir o `index.html` direto com
 ```bash
 # dicionário + stop words (depois de editar tools/stopwords.txt ou tools/gentilicos.tsv)
 curl -o /tmp/lemmatization-pt.txt https://raw.githubusercontent.com/michmech/lemmatization-lists/master/lemmatization-pt.txt
-python3 tools/build_dict.py /tmp/lemmatization-pt.txt
+curl -o /tmp/pt_BR.dic https://raw.githubusercontent.com/LibreOffice/dictionaries/master/pt_BR/pt_BR.dic
+curl -o /tmp/pt_BR.aff https://raw.githubusercontent.com/LibreOffice/dictionaries/master/pt_BR/pt_BR.aff
+curl -o /tmp/pt_br_full.txt https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/pt_br/pt_br_full.txt
+python3 tools/expand_hunspell.py /tmp/pt_BR.dic /tmp/pt_BR.aff /tmp/formas_br.tsv
+python3 tools/build_dict.py /tmp/lemmatization-pt.txt /tmp/formas_br.tsv /tmp/pt_br_full.txt
 
 # lista de artigos (demora bastante: consulta a Wikipedia e o Wikidata com calma)
 python3 tools/fetch_articles.py /tmp/candidatos.json
@@ -93,3 +99,5 @@ Também ficam de fora listas, datas, títulos com nome científico ("Panthera on
 
 - Textos: [Wikipedia em português](https://pt.wikipedia.org), CC BY-SA 4.0, buscados na hora pela API. Cada partida tem o link para o artigo original.
 - Lematização: [lemmatization-lists](https://github.com/michmech/lemmatization-lists), de Michal Měchura, ODbL.
+- Palavras brasileiras: [dicionário pt_BR do LibreOffice](https://github.com/LibreOffice/dictionaries/tree/master/pt_BR) (VERO), LGPLv3/MPL.
+- Frequência de uso: [FrequencyWords](https://github.com/hermitdave/FrequencyWords), de Hermit Dave, CC BY-SA 4.0.

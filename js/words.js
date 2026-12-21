@@ -83,13 +83,10 @@ export class Dictionary {
     return i < this.us.length && this.us[i] === u;
   }
 
-  // [{form, key}] para uma forma sem acento.
+  // [{form, keys}] para uma forma sem acento. Uma forma pode ter mais de um lema (vi: ver, vir).
   entries(u) {
     const out = [];
-    for (let i = this._first(u); i < this.us.length && this.us[i] === u; i++) {
-      const p = this.lines[i].split("\t");
-      out.push({ form: p[1] || u, key: p[2] || u });
-    }
+    for (let i = this._first(u); i < this.us.length && this.us[i] === u; i++) out.push(this.lineAt(i));
     return out;
   }
 
@@ -101,9 +98,9 @@ export class Dictionary {
     if (!es.length) return { keys: [lightStem(u)], known: false };
     if (exact || word !== u) {
       const ex = es.filter((e) => e.form === word);
-      if (ex.length) return { keys: unique(ex.map((e) => e.key)), known: true };
+      if (ex.length) return { keys: unique(ex.flatMap((e) => e.keys)), known: true };
     }
-    return { keys: unique(es.map((e) => e.key)), known: true };
+    return { keys: unique(es.flatMap((e) => e.keys)), known: true };
   }
 
   // Formas do dicionário a até `max` de distância de `u`.
@@ -120,7 +117,7 @@ export class Dictionary {
 
   lineAt(i) {
     const p = this.lines[i].split("\t");
-    return { form: p[1] || p[0], key: p[2] || p[0] };
+    return { form: p[1] || p[0], keys: (p[2] || p[0]).split(",") };
   }
 }
 

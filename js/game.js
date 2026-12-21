@@ -27,7 +27,8 @@ export class Game {
     this.blocks = article.blocks.map((b) => ({ ...b, tokens: this._tokenize(b.text, false) }));
     for (const t of [...this.titleTokens, ...this.blocks.flatMap((b) => b.tokens)]) {
       if (!t.w) continue;
-      t.revealed = this._isFree(t);
+      t.free = this._isFree(t);
+      t.revealed = t.free;
       this.words.push(t);
     }
   }
@@ -98,8 +99,8 @@ export class Game {
     const free = this.gram.has(input) || (this.gen.has(input) && !keys.some((k) => this.titleKeys.has(k)));
     if (free) return { kind: "free", input };
 
-    const prev = this.guesses.find((g) => g.used === input || g.input === input || sameSet(g.keys, keys));
-    if (prev) return { kind: "repeat", input, guess: prev };
+    const already = this._already(input, input, keys);
+    if (already) return already;
 
     const matches = this.matchesFor(keys);
     if (matches.length) return { kind: "hit", input, used: input, keys, matches };
@@ -121,8 +122,8 @@ export class Game {
       if (d <= max) t.keys.forEach((k) => consider(t.lower, k, d, true));
     }
     for (const c of this.dict.near(u, max)) {
-      const { form, key } = this.dict.lineAt(c.i);
-      consider(form, key, c.d, false);
+      const { form, keys: ks } = this.dict.lineAt(c.i);
+      ks.forEach((k) => consider(form, k, c.d, false));
     }
     if (!byKey.size) return { kind: "miss", input, used: input, keys };
     const best = Math.min(...[...byKey.values()].map((c) => c.d));
@@ -135,8 +136,27 @@ export class Game {
       spellings.get(sp).push(c.word);
     }
     const opts = [...spellings].map(([sp, words]) => (new Set(words).size === 1 ? words[0] : sp));
-    if (opts.length === 1) return { kind: "corrected", input, used: opts[0] };
+    if (opts.length === 1) {
+      const used = opts[0];
+      return this._already(input, used, this.dict.keysFor(used).keys) || { kind: "corrected", input, used };
+    }
     return { kind: "ambiguous", input, options: opts.slice(0, 4) };
+  }
+
+  // Chute que não acrescenta nada: palavra já revelada de graça, já chutada,
+  // ou contida num chute anterior (pai depois de pais, vi depois de ver).
+  _already(input, used, keys) {
+    const ks = new Set(keys);
+    const prev = this.guesses.find((g) => g.used === used || g.input === input || keys.every((k) => g.keys.includes(k)));
+    if (prev) return { kind: "repeat", input, guess: prev };
+    const matches = this.matchesFor(keys);
+    if (matches.length && matches.every((t) => t.free)) return { kind: "free", input };
+    if (matches.length && matches.every((t) => t.revealed)) {
+      const by = this.guesses.find((g) => g.keys.some((k) => ks.has(k))) ||
+                 this.guesses.find((g) => this.matchesFor(g.keys).some((t) => matches.includes(t)));
+      if (by) return { kind: "repeat", input, guess: by };
+    }
+    return null;
   }
 
   // Aplica um chute já resolvido (palavra final `used`).
@@ -162,10 +182,6 @@ export class Game {
     for (const [input, used, hint] of state.guesses || []) this.apply(input, used, !!hint);
     this.gaveUp = !!state.gaveUp;
   }
-}
-
-function sameSet(a, b) {
-  return a.length === b.length && a.every((x) => b.includes(x));
 }
 
 function levenshteinCheap(a, b, max) {
