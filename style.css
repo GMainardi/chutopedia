@@ -16,7 +16,6 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { scroll-padding-top: 120px; }
 body {
   margin: 0;
   background: var(--bg);
@@ -156,12 +155,17 @@ button.danger { color: var(--danger); }
 .guesses .word { font-weight: 600; }
 .guesses .from { color: var(--muted); font-weight: 400; font-size: 14px; text-decoration: line-through; margin-right: 6px; }
 .guesses .c { font-variant-numeric: tabular-nums; font-weight: 700; }
-.panel-actions { display: flex; justify-content: flex-end; }
+.stats { align-items: center; }
+button.small { padding: 4px 10px; font-size: 15px; border-radius: 8px; }
 
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; padding: 12px; }
-  .panel { position: static; max-height: none; order: -1; }
-  .guesses { max-height: 220px; }
+  .panel {
+    position: sticky; top: 57px; z-index: 4; order: -1;
+    max-height: none; gap: 8px;
+    background: var(--bg); padding: 8px 0;
+  }
+  .guesses { max-height: 110px; min-height: 0; flex: none; }
   #article { padding: 20px; font-size: 18px; }
   #article h1 { font-size: 30px; }
 }

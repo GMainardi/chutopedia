@@ -33,7 +33,7 @@ const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">"
 function setFeedback(html) { els.feedback.innerHTML = html; }
 function setEnabled(on) {
   els.input.disabled = els.btn.disabled = els.giveUp.disabled = !on;
-  if (on) els.input.focus();
+  if (on) els.input.focus({ preventScroll: true });
 }
 
 // ---------- carregamento ----------
@@ -204,7 +204,7 @@ function finish(fresh) {
     b.innerHTML = `Era <b>${esc(game.article.title)}</b>. ${game.guessCount} chutes até desistir. ${link}`;
   }
   setEnabled(false);
-  if (mode === "aleatorio") els.newRandom.focus();
+  if (mode === "aleatorio") els.newRandom.focus({ preventScroll: true });
   if (fresh) window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -250,7 +250,7 @@ function cycle(g) {
   t.el.classList.add("cur");
   t.el.scrollIntoView({ block: "center", behavior: "smooth" });
   updatePanel();
-  els.input.focus();
+  els.input.focus({ preventScroll: true });
 }
 
 function flash(tokens) {
@@ -311,12 +311,12 @@ function askChoice(r, rest, msgs) {
   keep.addEventListener("click", () => done(r.input));
   els.choices.append(keep);
   els.choices.hidden = false;
-  els.choices.querySelector("button").focus();
+  els.choices.querySelector("button").focus({ preventScroll: true });
 }
 
 function afterGuess() {
   if (game.won) { persist(); finish(true); }
-  else els.input.focus();
+  else els.input.focus({ preventScroll: true });
 }
 
 function processParts(parts, msgs = []) {
