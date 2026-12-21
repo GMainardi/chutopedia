@@ -70,6 +70,13 @@ def main():
     cands, nforms = load_lemmas(sys.argv[1])
     key = {form: unacc(choose(form, c, nforms)) for form, c in cands.items()}
 
+    # grafia brasileira: a lista é do português europeu pré-acordo (projecto, direcção,
+    # óptimo). Gera a forma sem a consoante muda, com o mesmo lema, se ela ainda não existir.
+    for form in list(key):
+        br = re.sub(r"c(?=[çt])|p(?=[çt])", "", form)
+        if br != form and br not in key and len(br) > 3:
+            key[br] = key[form]
+
     # gentílicos: lugar e gentílico (todas as flexões) ganham a mesma chave
     for line in open(ROOT / "tools/gentilicos.tsv", encoding="utf-8"):
         if not line.strip() or line.startswith("#"): continue

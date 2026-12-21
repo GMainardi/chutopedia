@@ -32,6 +32,7 @@ Depois abra http://localhost:8000. Não dá para abrir o `index.html` direto com
 - O dicionário não junta palavras diferentes de mesma raiz: `parte` não revela `partido`, e `casa` não revela `casamento`.
 - **Gentílicos**: lugar e gentílico são a mesma palavra (`Grécia` = `grego`, `França` = `francesa`, `Roma` = `romanos`). A lista está em `tools/gentilicos.tsv`.
 - Palavras fora do dicionário, como nomes próprios e termos técnicos, só têm o plural reduzido.
+- O dicionário é de português europeu; a grafia brasileira (projeto, direção, elétrico) é gerada a partir dele.
 
 **Typos**
 - Só corrige quando o chute **não é uma palavra que existe**. `caso` nunca vira `casa`.
@@ -62,10 +63,25 @@ Depois abra http://localhost:8000. Não dá para abrir o `index.html` direto com
 curl -o /tmp/lemmatization-pt.txt https://raw.githubusercontent.com/michmech/lemmatization-lists/master/lemmatization-pt.txt
 python3 tools/build_dict.py /tmp/lemmatization-pt.txt
 
-# lista de artigos (demora: consulta a Wikipedia)
+# lista de artigos (demora bastante: consulta a Wikipedia e o Wikidata com calma)
 python3 tools/fetch_articles.py /tmp/candidatos.json
+python3 tools/classify_articles.py /tmp/candidatos.json
 python3 tools/build_articles.py /tmp/candidatos.json
 ```
+
+### Quais artigos entram
+
+A "fama" de um artigo é em quantas línguas a Wikipedia tem ele (dado do Wikidata). Pessoas, músicas, filmes/séries/jogos e times/bandas/empresas só entram se forem muito conhecidos, e cada tipo tem seu corte em `FAMA` no `tools/build_articles.py`:
+
+| Tipo | Corte | No limite |
+|---|---|---|
+| Pessoas | 130 línguas | Lula, Maradona, Cleópatra |
+| Músicas/álbuns | 60 | Thriller, Abbey Road |
+| Filmes/séries/jogos | 90 | Pulp Fiction, Round 6 |
+| Times/bandas/empresas | 100 | Corinthians, Led Zeppelin |
+| Todo o resto | 35 | corta cidades pequenas, navios, eventos obscuros |
+
+Também ficam de fora listas, datas, títulos com nome científico ("Panthera onca") e o que estiver em `tools/excluir.txt`.
 
 ## Créditos
 
