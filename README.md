@@ -43,7 +43,8 @@ Depois abra http://localhost:8000. Não dá para abrir o `index.html` direto com
 - Só corrige quando o chute **não é uma palavra que existe**. `caso` nunca vira `casa`.
 - Tolerância: palavras com até 4 letras não são corrigidas; de 5 a 8 letras aceitam 1 erro; com 9 letras ou mais, 2 erros.
 - Com uma correção possível, corrige direto e mostra `presidnte → presidente` na lista.
-- Com empate entre opções, pergunta qual era.
+- Com empate entre opções, pergunta qual era. Se só uma das opções está no artigo (normalmente um nome próprio, como `madonma → Madonna`), fica com ela sem perguntar.
+- Digitar de novo um typo já corrigido oferece as outras grafias, ou chutar como foi digitado. `Esc` fecha a escolha sem gastar chute.
 
 **Já aparece revelado**
 - Artigos, preposições, conjunções, pronomes, advérbios comuns e todos os números, inclusive romanos (XIV, III).

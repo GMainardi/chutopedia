@@ -342,7 +342,9 @@ function handleWord(raw) {
 }
 
 function askChoice(r, rest, msgs) {
-  els.choices.innerHTML = `<span><b>${esc(r.input)}</b>, você quis dizer:</span>`;
+  els.choices.innerHTML = r.retry
+    ? `<span><b>${esc(r.input)}</b> de novo. ${r.options.length ? "Outra opção:" : "Chutar como está?"}</span>`
+    : `<span><b>${esc(r.input)}</b>, você quis dizer:</span>`;
   const done = (used) => {
     els.choices.hidden = true;
     msgs.push(describe(applyGuess(r.input, used)));
@@ -395,6 +397,11 @@ els.form.addEventListener("submit", (e) => {
 
 document.addEventListener("keydown", (e) => {
   if (els.confirm.open) return;
+  if (e.key === "Escape" && !els.choices.hidden) { // desiste da escolha sem gastar chute
+    els.choices.hidden = true;
+    els.input.focus({ preventScroll: true });
+    return;
+  }
   if (e.key === "Escape") deselect();
   if (selected && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
     e.preventDefault();

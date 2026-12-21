@@ -136,18 +136,28 @@ export class Game {
       spellings.get(sp).push(c.word);
     }
     const opts = [...spellings].map(([sp, words]) => (new Set(words).size === 1 ? words[0] : sp));
+    const tried = (o) => !!this._already(o, o, this.dict.keysFor(o).keys);
+    const fresh = opts.filter((o) => !tried(o));
+    // o mesmo typo de novo, depois de uma correção: oferece as outras grafias
+    if (this.guesses.some((g) => g.corrected && g.input === input)) {
+      return { kind: "ambiguous", input, options: fresh.slice(0, 4), retry: true };
+    }
     if (opts.length === 1) {
       const used = opts[0];
       return this._already(input, used, this.dict.keysFor(used).keys) || { kind: "corrected", input, used };
     }
-    return { kind: "ambiguous", input, options: opts.slice(0, 4) };
+    // empate entre uma palavra do artigo (nomes próprios, em geral) e palavras do dicionário: fica com a do artigo
+    const inArticle = fresh.filter((o) => top.some((c) => c.inArticle && unacc(c.word) === unacc(o)));
+    if (inArticle.length === 1) return { kind: "corrected", input, used: inArticle[0] };
+    if (!fresh.length) return this._already(input, opts[0], this.dict.keysFor(opts[0]).keys);
+    return { kind: "ambiguous", input, options: fresh.slice(0, 4) };
   }
 
   // Chute que não acrescenta nada: palavra já revelada de graça, já chutada,
   // ou contida num chute anterior (pai depois de pais, vi depois de ver).
   _already(input, used, keys) {
     const ks = new Set(keys);
-    const prev = this.guesses.find((g) => g.used === used || g.input === input || keys.every((k) => g.keys.includes(k)));
+    const prev = this.guesses.find((g) => g.used === used || (g.input === input && !g.corrected) || keys.every((k) => g.keys.includes(k)));
     if (prev) return { kind: "repeat", input, guess: prev };
     const matches = this.matchesFor(keys);
     if (matches.length && matches.every((t) => t.free)) return { kind: "free", input };
