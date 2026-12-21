@@ -1,0 +1,69 @@
+# Famílias de palavras: chutar uma revela as outras (morte -> morto, morrer, morreu).
+#
+# Automático: palavras com o mesmo radical (stemmer Snowball) viram uma família.
+#   - radical com 6+ letras: junta sempre (trabalho, trabalhar, trabalhador)
+#   - 5 letras: junta, menos os de [bloquear]
+#   - 4 letras: só os de [permitir4] (a maioria junta coisas diferentes: parte/partido, porta/porto)
+#   - 3 ou menos: nunca
+# Lemas sem acento, um grupo por linha em [juntar].
+
+[permitir4]
+quer volt pens deix gost tent cheg ajud amig clar cham acab mort perd cuid traz junt dorm
+ganh segu drog caus ador culp salv roub sort prov forc film chef atir cort sonh falt
+baix fech cant pior jant calm limp rest envi trat danc vest avis busc test beij chor cans
+grit ocup atac brig negr nasc desc venc acus list sofr honr oper lanc apoi cust viaj grav
+bomb noiv fing falh evit curt risc cruz gast banh anim apag pint molh vadi inic educ salt
+julg deit mord reun golp chut elev dobr rein curs priv vigi surg exig frut pesc torc anot
+folg alug pous enfi agit abus mago frit isol zang poup velh tard noit pass mand form cerc
+pedr larg dent obvi vent brux firm pizz lord puls folh vidr fich
+
+[bloquear]
+minut compr dentr quart contr brinc estad franc futur estiv prest prend comet trans tranc
+crist extra simon angel helen queix ultim relat delic autor calor quadr comun casac milha
+natal vivian
+
+[juntar]
+morte morrer morto mortal mortalidade
+vida viver vivo
+nascimento nascer nascido
+eleicao eleger eleito eleitor eleitoral
+escrita escrever escritor escrito
+leitura ler leitor
+visao ver
+prisao prender preso prisioneiro
+producao produzir produto produtor
+construcao construir construtor
+destruicao destruir
+invencao inventar inventor
+vitoria vencer vencedor
+rei reinar reino reinado rainha
+canto cantar cantor
+musica musical musico
+venda vender vendedor
+compra comprar comprador
+fundacao fundar fundador
+presidente presidencia presidir presidencial
+imperio imperador imperial imperatriz
+ator atriz atuar atuacao
+ciencia cientista cientifico
+medico medicina
+doenca doente
+nacao nacional nacionalidade
+luta lutar lutador
+jogo jogar jogador
+campeao campeonato
+voar voo
+aviao aviacao
+navio navegar navegacao
+lingua linguistico linguagem
+arte artista artistico
+pintura pintor pintar
+escultura escultor esculpir
+poesia poeta poema poetico
+crime criminoso criminal
+policia policial
+casamento casar casado
+defesa defender defensor
+ofensa ofender
+morar morador moradia
+apresentador apresentar apresentacao

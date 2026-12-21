@@ -29,7 +29,10 @@ Depois abra http://localhost:8000. Não dá para abrir o `index.html` direto com
 **Mesma palavra**
 - Maiúsculas e acentos não importam: `grecia` conta como `Grécia`.
 - Flexões contam como a mesma palavra, via lematização por dicionário: `grego`, `grega`, `gregos` e `gregas` são iguais; `governou` é `governar`.
-- O dicionário não junta palavras diferentes de mesma raiz: `parte` não revela `partido`, e `casa` não revela `casamento`.
+- **Famílias de palavras**: palavras da mesma família também contam juntas: `morte`, `morrer`, `morreu` e `morto`; `trabalho`, `trabalhar` e `trabalhador`; `governo` e `governador`; `ator` e `atriz`.
+  - As famílias saem do radical (stemmer Snowball). Radicais de 6+ letras juntam sempre; de 5 letras juntam menos os da lista `[bloquear]`; de 4 letras só os da lista `[permitir4]`, porque a maioria mistura palavras diferentes (`parte`/`partido`, `porta`/`porto`).
+  - Famílias irregulares (`vida`/`viver`, `eleição`/`eleger`) vêm da lista `[juntar]`.
+  - Tudo isso fica em `tools/familias.txt`: para separar ou juntar palavras, edite o arquivo e regenere os dados.
 - **Gentílicos**: lugar e gentílico são a mesma palavra (`Grécia` = `grego`, `França` = `francesa`, `Roma` = `romanos`). A lista está em `tools/gentilicos.tsv`.
 - Palavras fora do dicionário, como nomes próprios e termos técnicos, só têm o plural reduzido.
 - O dicionário base é de português europeu. A grafia brasileira (projeto, direção, elétrico) é gerada a partir dele, e as palavras brasileiras que faltavam (renomada, junina, futebolista) vêm do corretor do LibreOffice, filtradas por frequência de uso.
@@ -67,7 +70,8 @@ Depois abra http://localhost:8000. Não dá para abrir o `index.html` direto com
 ## Regenerar os dados
 
 ```bash
-# dicionário + stop words (depois de editar tools/stopwords.txt ou tools/gentilicos.tsv)
+# dicionário + famílias + stop words (depois de editar tools/stopwords.txt, tools/gentilicos.tsv ou tools/familias.txt)
+pip install snowballstemmer
 curl -o /tmp/lemmatization-pt.txt https://raw.githubusercontent.com/michmech/lemmatization-lists/master/lemmatization-pt.txt
 curl -o /tmp/pt_BR.dic https://raw.githubusercontent.com/LibreOffice/dictionaries/master/pt_BR/pt_BR.dic
 curl -o /tmp/pt_BR.aff https://raw.githubusercontent.com/LibreOffice/dictionaries/master/pt_BR/pt_BR.aff
@@ -101,3 +105,4 @@ Também ficam de fora listas, datas, títulos com nome científico ("Panthera on
 - Lematização: [lemmatization-lists](https://github.com/michmech/lemmatization-lists), de Michal Měchura, ODbL.
 - Palavras brasileiras: [dicionário pt_BR do LibreOffice](https://github.com/LibreOffice/dictionaries/tree/master/pt_BR) (VERO), LGPLv3/MPL.
 - Frequência de uso: [FrequencyWords](https://github.com/hermitdave/FrequencyWords), de Hermit Dave, CC BY-SA 4.0.
+- Radicais das famílias: [Snowball](https://snowballstem.org) (stemmer de português), BSD.

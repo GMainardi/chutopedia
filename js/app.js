@@ -44,7 +44,7 @@ function setEnabled(on) {
 async function init() {
   setLoading("Carregando dicionário…");
   [dict, stop, articles] = await Promise.all([
-    Dictionary.load("data/dict.txt"),
+    Dictionary.load("data/dict.txt", "data/families.txt"),
     fetch("data/stopwords.json").then((r) => r.json()).then((s) => ({ gramaticais: new Set(s.gramaticais), genericas: new Set(s.genericas) })),
     fetch("data/articles.json").then((r) => r.json()),
   ]);

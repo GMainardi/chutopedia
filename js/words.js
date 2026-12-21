@@ -53,7 +53,13 @@ export function typoTolerance(len) {
 
 export class Dictionary {
   // data/dict.txt: "sem_acento[\tcom_acento[\tchave]]", ordenado por sem_acento.
-  constructor(text) {
+  constructor(text, familiesText = "") {
+    // lema -> família (morte, morrer, morto -> ~mort): chutar um revela os outros
+    this.families = new Map();
+    for (const l of familiesText.split("\n")) {
+      const i = l.indexOf("\t");
+      if (i > 0) this.families.set(l.slice(0, i), l.slice(i + 1));
+    }
     const lines = text.split("\n");
     if (lines[lines.length - 1] === "") lines.pop();
     this.lines = lines;
@@ -63,10 +69,16 @@ export class Dictionary {
     });
   }
 
-  static async load(url) {
-    const r = await fetch(url);
+  static async load(url, familiesUrl) {
+    const [r, f] = await Promise.all([fetch(url), familiesUrl ? fetch(familiesUrl) : null]);
     if (!r.ok) throw new Error("Não consegui carregar o dicionário");
-    return new Dictionary(await r.text());
+    return new Dictionary(await r.text(), f && f.ok ? await f.text() : "");
+  }
+
+  withFamilies(keys) {
+    const out = new Set(keys);
+    for (const k of keys) { const f = this.families.get(k); if (f) out.add(f); }
+    return [...out];
   }
 
   _first(u) {
@@ -95,12 +107,12 @@ export class Dictionary {
   keysFor(word, exact = false) {
     const u = unacc(word);
     const es = this.entries(u);
-    if (!es.length) return { keys: [lightStem(u)], known: false };
+    if (!es.length) return { keys: this.withFamilies([lightStem(u)]), known: false };
     if (exact || word !== u) {
       const ex = es.filter((e) => e.form === word);
-      if (ex.length) return { keys: unique(ex.flatMap((e) => e.keys)), known: true };
+      if (ex.length) return { keys: this.withFamilies(unique(ex.flatMap((e) => e.keys))), known: true };
     }
-    return { keys: unique(es.flatMap((e) => e.keys)), known: true };
+    return { keys: this.withFamilies(unique(es.flatMap((e) => e.keys))), known: true };
   }
 
   // Formas do dicionário a até `max` de distância de `u`.

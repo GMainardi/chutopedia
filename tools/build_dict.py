@@ -1,4 +1,6 @@
-"""Gera data/dict.txt e data/stopwords.json.
+"""Gera data/dict.txt, data/families.txt e data/stopwords.json.
+
+Precisa do stemmer Snowball: pip install snowballstemmer
 
 Uso: python3 tools/build_dict.py lemmatization-pt.txt [formas_br.tsv frequencias.txt]
 - lemmatization-pt.txt: https://github.com/michmech/lemmatization-lists (ODbL), português europeu
@@ -66,6 +68,46 @@ def _choose(form, c, nforms):
         while n < min(len(a), len(b)) and a[n] == b[n]: n += 1
         return n
     return [sorted(c, key=lambda l: (-lcp(form, l), len(l), l))[0]]
+
+def build_families(lemmas):
+    """lema -> id da família (só famílias com 2+ lemas). Regras em tools/familias.txt."""
+    import snowballstemmer
+    st = snowballstemmer.stemmer("portuguese")
+    sec, conf = None, defaultdict(list)
+    for line in open(ROOT / "tools/familias.txt", encoding="utf-8"):
+        line = line.split("#")[0].strip()
+        if not line: continue
+        m = re.match(r"^\[(\w+)\]$", line)
+        if m: sec = m.group(1); continue
+        conf[sec].append(line.split())
+    allow4 = {w for l in conf["permitir4"] for w in l}
+    block = {w for l in conf["bloquear"] for w in l}
+
+    parent = {}
+    def find(x):
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]; x = parent[x]
+        return x
+    def union(a, b):
+        parent[find(a)] = find(b)
+
+    for lem in lemmas:
+        stem = st.stemWord(lem)
+        n = len(stem)
+        if stem in block or n <= 3 or (n == 4 and stem not in allow4): continue
+        union(lem, "~" + stem)
+    for group in conf["juntar"]:
+        for w in group[1:]: union(w, group[0])
+
+    members = defaultdict(list)
+    for lem in lemmas:
+        if lem in parent: members[find(lem)].append(lem)
+    fam = {}
+    for root, ls in members.items():
+        if len(ls) < 2: continue
+        fid = "~" + min(ls, key=len)
+        for l in ls: fam[l] = fid
+    return fam
 
 def gent_forms(g):
     f = [g]
@@ -146,6 +188,10 @@ def main():
         rows.append((u, form, row))
     rows.sort()
     (ROOT / "data/dict.txt").write_text("\n".join(r[2] for r in rows) + "\n", encoding="utf-8")
+    lemmas = {k for v in key.values() for k in v.split(",")} | {w for l in open(ROOT / "tools/familias.txt", encoding="utf-8") if not l.startswith(("#", "[")) for w in l.split()}
+    fam = build_families(lemmas)
+    (ROOT / "data/families.txt").write_text("".join(f"{l}\t{f}\n" for l, f in sorted(fam.items())), encoding="utf-8")
+    print(f"{len(fam)} lemas em {len(set(fam.values()))} famílias")
     json.dump({"gramaticais": sorted(gram), "genericas": sorted(gen)},
               open(ROOT / "data/stopwords.json", "w", encoding="utf-8"), ensure_ascii=False)
     print(f"{len(rows)} formas, {len(gram)} gramaticais, {len(gen)} genéricas")
